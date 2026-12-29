@@ -2,19 +2,25 @@
 
 在 Orca 底部状态栏同时显示 **StepFun Plan 主套餐额度** 和 **DeepSeek 等专属模型池额度**，点击底栏即可在右侧边栏查看完整明细。
 
-## 安装（推荐：直接从 GitHub 安装）
+## 安装
 
 确保已安装 StepCode 并使用 Plan 套餐登录（本机存在 `~/.stepcode/auth.json`；若需显示 DeepSeek 专属额度还需存在 `~/.stepcode/step-login.json`）。
 
-在终端执行：
+**方式一：Orca 插件市场（收录后推荐）**
+
+打开 Orca **设置 → 插件（Settings → Plugins）**，在插件目录搜索 `StepFun` 或 `StepFun Plan 额度` 直接安装。目录页：[onorca.dev/plugins/pipiz2025/orca-stepfun-monitor](https://www.onorca.dev/plugins/pipiz2025/orca-stepfun-monitor)。
+
+**方式二：通过 Git URL / 命令行直接安装**
 
 ```bash
 # 安装最新版本标签（vX.Y.Z），首次安装需按提示加 --approve <fingerprint> 授权
 orca plugin install pipiz2025/orca-stepfun-monitor
 
 # 或固定安装指定版本
-orca plugin install pipiz2025/orca-stepfun-monitor@v0.2.0
+orca plugin install pipiz2025/orca-stepfun-monitor@v0.2.1
 ```
+
+也可以在 **设置 → 插件 → 添加插件 → From a Git URL…** 粘贴 `https://github.com/pipiz2025/orca-stepfun-monitor` 安装。
 
 首次运行 `orca plugin install` 会返回 `approval_required` 和权限指纹（fingerprint），核对插件申请的权限无误后，复制命令后追加 `--approve <fingerprint>` 重新执行即可完成安装并启用。之后在 Orca 底栏即可看到 `Step` 额度项，点击打开右侧面板。
 

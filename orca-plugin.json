@@ -2,9 +2,27 @@
   "manifestVersion": 2,
   "id": "stepfun-plan-monitor",
   "name": "StepFun Plan 额度",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "在 Orca 底部状态栏监控 StepFun Plan 套餐额度与 DeepSeek 等专属模型池额度，自动读取 StepCode 登录凭证与会话，右侧面板展示通用模型池卡片与额度桶明细。",
   "license": "MIT",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "StepFun Plan 额度插件：底栏与侧栏实时展示套餐主额度与 DeepSeek 专属模型池剩余百分比"
+  },
+  "screenshots": [
+    {
+      "path": "images/statusbar-shot.png",
+      "alt": "Orca 底部状态栏显示 Step 余74.9%·DeepSeek余77.9% 的实际效果",
+      "caption": "底栏常驻同时展示套餐主池与专属模型池剩余百分比",
+      "theme": "dark"
+    },
+    {
+      "path": "images/pool-card-shot.png",
+      "alt": "右侧面板中的 Token-Pro 主额度卡片、DeepSeek 专属模型池卡片和套餐信息明细",
+      "caption": "主套餐与 DeepSeek 专属模型池独立卡片及明细",
+      "theme": "dark"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.300"
   },
