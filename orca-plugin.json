@@ -1,0 +1,153 @@
+{
+  "manifestVersion": 2,
+  "id": "stepfun-plan-monitor",
+  "name": "StepFun Plan 额度",
+  "version": "0.2.0",
+  "description": "在 Orca 底部状态栏监控 StepFun Plan 套餐额度与 DeepSeek 等专属模型池额度，自动读取 StepCode 登录凭证与会话，右侧面板展示通用模型池卡片与额度桶明细。",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.300"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "stepfun-quota",
+        "title": "StepFun Plan",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "quota",
+        "text": "Step --",
+        "tone": "neutral",
+        "alignment": "left",
+        "icon": "gauge",
+        "tooltip": "StepFun Plan 套餐额度",
+        "command": "stepfun.openPanel"
+      }
+    ],
+    "commands": [
+      {
+        "id": "stepfun.openPanel",
+        "title": "StepFun Plan: 打开额度面板"
+      },
+      {
+        "id": "stepfun.refresh",
+        "title": "StepFun Plan: 刷新额度"
+      },
+      {
+        "id": "stepfun.status",
+        "title": "StepFun Plan: 查看额度状态"
+      }
+    ],
+    "settings": [
+      {
+        "key": "refreshIntervalMinutes",
+        "title": "额度刷新间隔（分钟）",
+        "description": "StepFun Plan 额度自动刷新间隔，默认 1 分钟。",
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 120
+      },
+      {
+        "key": "statusBarMetric",
+        "title": "底栏显示内容",
+        "description": "remainingPercent 显示剩余百分比（默认），usedPercent 显示已用百分比，remainingQuota 显示剩余额度（Token 套餐）。",
+        "type": "string",
+        "default": "remainingPercent",
+        "enum": ["remainingPercent", "usedPercent", "remainingQuota"]
+      },
+      {
+        "key": "warnRemainingPercent",
+        "title": "低额度告警阈值（剩余 %）",
+        "description": "剩余额度百分比低于或等于该值时，底栏变为黄色告警，默认 20%。",
+        "type": "number",
+        "default": 20,
+        "minimum": 1,
+        "maximum": 90
+      },
+      {
+        "key": "dangerRemainingPercent",
+        "title": "严重低额度阈值（剩余 %）",
+        "description": "剩余额度百分比低于或等于该值时，底栏变为红色告警，默认 10%。",
+        "type": "number",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 50
+      },
+      {
+        "key": "region",
+        "title": "查询区域",
+        "description": "auto 跟随 StepCode 登录 Profile（step_plan / step_plan_oversea），cn 强制国内站，oversea 强制海外站。",
+        "type": "string",
+        "default": "auto",
+        "enum": ["auto", "cn", "oversea"]
+      },
+      {
+        "key": "authFilePath",
+        "title": "StepCode auth.json 路径（可选）",
+        "description": "留空时自动查找 ~/.stepcode/auth.json 等路径；指定后只读取该文件。",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "notifyOnLowQuota",
+        "title": "低额度桌面通知",
+        "description": "剩余额度首次跌破告警阈值时发送系统通知（恢复后重置），默认关闭。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "showPoolsInStatusBar",
+        "title": "底栏同时显示专属模型池额度",
+        "description": "在套餐主额度后拼接显示 DeepSeek 等专属模型池剩余百分比（如 Step 余74.9%·DeepSeek余77.9%），默认开启。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "maxPoolsInStatusBar",
+        "title": "底栏最多展示的模型池数量",
+        "description": "底栏最多拼接几个专属模型池（超出部分显示 +N，面板仍展示全部），默认 3，范围 1–6。",
+        "type": "integer",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 6
+      },
+      {
+        "key": "poolLabelsJson",
+        "title": "模型池显示简称覆盖（JSON，可选）",
+        "description": "自定义任意 pool_key 的显示名称，JSON 对象格式，例如 {\"deepseek\":\"DS\"}。留空使用自动生成的名称。",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "sessionFilePath",
+        "title": "StepCode 控制台会话路径（可选）",
+        "description": "查询 DeepSeek 等模型池额度需要 StepCode 控制台会话，默认自动查找 ~/.stepcode/step-login.json；指定后只读取该文件。会话过期时插件会自动刷新并原子写回。",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "secrets:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}
