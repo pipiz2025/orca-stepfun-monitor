@@ -221,7 +221,7 @@ function ExtraPoolCard({ pool, settings, now }: { pool: ExtraPoolQuota; settings
         <Row justify="between" align="center" wrap>
           <Row gap="xs" align="center" wrap>
             <Text weight="medium">{pool.label}</Text>
-            <Text size="xs" muted>专属额度</Text>
+            <Text size="xs" muted>{pool.kind === 'gift' ? '赠送额度' : '专属额度'}</Text>
             {winLabel ? <Badge tone="neutral">{winLabel}</Badge> : null}
           </Row>
           <Badge tone={tone}>{pool.remaining_percent == null ? '--' : `余 ${formatPercent(pool.remaining_percent)}`}</Badge>
@@ -231,7 +231,7 @@ function ExtraPoolCard({ pool, settings, now }: { pool: ExtraPoolQuota; settings
           <Text size="xs" muted>
             剩余 {formatCompactBigInt(pool.remaining)}（{formatBigIntGrouped(pool.remaining)}）
           </Text>
-          <Text size="xs" muted>上限 {formatCompactBigInt(pool.limit)}</Text>
+          <Text size="xs" muted>{pool.kind === 'gift' ? '赠送总额' : '上限'} {formatCompactBigInt(pool.limit)}</Text>
         </Row>
         <Row justify="between" wrap>
           <Text size="xs" muted>
@@ -241,6 +241,12 @@ function ExtraPoolCard({ pool, settings, now }: { pool: ExtraPoolQuota; settings
             <Text size="xs" muted>{formatCountdown(pool.resets_at_ms, now)}重置</Text>
           ) : null}
         </Row>
+        {pool.kind === 'gift' && pool.expires_at_ms ? (
+          <Text size="xs" muted>有效期至 {formatDateTime(pool.expires_at_ms)}</Text>
+        ) : null}
+        {pool.kind === 'gift' && pool.description ? (
+          <Text size="xs" muted>可用时间：{pool.description}</Text>
+        ) : null}
         {pool.models.length > 0 ? (
           <Text size="xs" muted>
             适用模型：{shownModels.join('、')}{pool.models.length > shownModels.length ? ` 等 ${pool.models.length} 个` : ''}
@@ -261,7 +267,7 @@ function ExtraPoolsSection({ view, now }: { view: StatusView; now: number }) {
       <Box background="card" border radius="md" padding="sm">
         <Row gap="sm" align="center">
           <Spinner label="正在查询专属模型池" />
-          <Text size="xs" muted>正在查询专属模型池额度…</Text>
+          <Text size="xs" muted>正在查询赠送与模型池额度…</Text>
         </Row>
       </Box>
     )
@@ -271,7 +277,7 @@ function ExtraPoolsSection({ view, now }: { view: StatusView; now: number }) {
   return (
     <Stack gap="xs">
       <Row justify="between" align="center">
-        <Text size="xs" weight="medium" muted>专属模型池额度</Text>
+        <Text size="xs" weight="medium" muted>赠送与模型池额度</Text>
         {hasPools ? <Text size="xs" muted>共 {extra.pools.length} 项</Text> : null}
       </Row>
       {hasPools ? (
@@ -286,17 +292,17 @@ function ExtraPoolsSection({ view, now }: { view: StatusView; now: number }) {
           tone="warning"
           title={
             extra.status === 'stale' && hasPools
-              ? '专属模型池刷新失败，显示上次数据（不影响主套餐）'
+              ? '额度刷新失败，显示上次数据（不影响主套餐）'
               : hasPools
-                ? '专属模型池提示'
-                : '专属模型池额度暂不可用（不影响主套餐额度）'
+                ? '额度提示'
+                : '赠送与模型池额度暂不可用（不影响主套餐额度）'
           }
         >
           {extra.error}
         </Callout>
       ) : null}
       {hasPools && extra.updatedAt ? (
-        <Text size="xs" muted>模型池更新于 {formatTimeHMS(extra.updatedAt)}</Text>
+        <Text size="xs" muted>额度更新于 {formatTimeHMS(extra.updatedAt)}</Text>
       ) : null}
     </Stack>
   )

@@ -1,5 +1,5 @@
 import { formatPoolLabel } from '../pools'
-import { getWebSession } from '../session'
+import { postDashboard } from './dashboard'
 import type { ExtraPoolQuota } from '../types'
 import type { ExtraQuotaCollector, ExtraQuotaCollectorContext } from './types'
 
@@ -19,7 +19,7 @@ function pick(obj: RecordValue, snake: string, camel: string): unknown {
   return obj[camel]
 }
 
-function toNonNegativeInt(value: unknown): string | null {
+export function toNonNegativeInt(value: unknown): string | null {
   if (typeof value === 'number') {
     if (!Number.isSafeInteger(value) || value < 0) return null
     const b = BigInt(value)
@@ -34,7 +34,7 @@ function toNonNegativeInt(value: unknown): string | null {
   return null
 }
 
-function toResetMs(value: unknown): number | null {
+export function toResetMs(value: unknown): number | null {
   if (value === null || value === undefined || value === '' || value === 0 || value === '0') return null
   const num = typeof value === 'number' ? value : /^\d{1,15}$/.test(String(value).trim()) ? Number(value) : NaN
   if (!Number.isFinite(num) || num <= 0) return null
@@ -42,12 +42,12 @@ function toResetMs(value: unknown): number | null {
   return ms <= MAX_TIME_MS ? ms : null
 }
 
-function cleanToken(value: string, maxLen: number): string {
+export function cleanToken(value: string, maxLen: number): string {
   // eslint-disable-next-line no-control-regex
   return value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, maxLen)
 }
 
-function poolPercentages(limit: string, used: string, remaining: string, leftRate: unknown): { used: number | null; remaining: number | null } {
+export function poolPercentages(limit: string, used: string, remaining: string, leftRate: unknown): { used: number | null; remaining: number | null } {
   try {
     const total = BigInt(limit)
     const rem = BigInt(remaining)
@@ -158,65 +158,8 @@ export const modelPoolsCollector: ExtraQuotaCollector = {
   id: MODEL_POOL_SOURCE_ID,
 
   async collect(ctx: ExtraQuotaCollectorContext) {
-    const sessionRes = await getWebSession({
-      sessionFilePath: ctx.sessionFilePath,
-      authFilePath: ctx.authFilePath,
-      fetchImpl: ctx.fetchImpl,
-      timeoutMs: ctx.timeoutMs
-    })
-    if (!sessionRes.ok) {
-      throw new Error(sessionRes.reason)
-    }
-    const s = sessionRes.session
-    const cookieToken = `Oasis-Token=${s.accessToken}...${s.refreshToken}`
-    const url = `${s.authBaseUrl}/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit`
+    const { body } = await postDashboard(ctx, 'QueryStepPlanRateLimit')
 
-    const controller = new AbortController()
-    const timeoutMs = ctx.timeoutMs ?? 12_000
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    if (timer && typeof timer === 'object' && 'unref' in timer) (timer as { unref: () => void }).unref()
-
-    let res: Response
-    try {
-      res = await ctx.fetchImpl(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Connect-Protocol-Version': '1',
-          Cookie: cookieToken,
-          'Oasis-Token': `${s.accessToken}...${s.refreshToken}`,
-          'Oasis-appID': s.appId,
-          'Oasis-Platform': 'web',
-          'Oasis-Webid': s.deviceId,
-          Origin: s.authBaseUrl,
-          Referer: `${s.authBaseUrl}/`
-        },
-        body: '{}',
-        signal: controller.signal
-      })
-    } catch (err) {
-      const isAbort = (err as { name?: string } | null)?.name === 'AbortError'
-      throw new Error(isAbort ? '查询专属模型池额度超时' : '查询专属模型池额度网络失败')
-    } finally {
-      clearTimeout(timer)
-    }
-
-    if (res.status === 401 || res.status === 403) {
-      throw new Error(`控制台会话查询专属额度未授权（HTTP ${res.status}），可在终端运行 step login 刷新登录态`)
-    }
-    if (res.status === 429) {
-      throw new Error('专属模型池接口请求过于频繁（HTTP 429），稍后自动重试')
-    }
-    if (!res.ok) {
-      throw new Error(`查询专属模型池额度失败（HTTP ${res.status}）`)
-    }
-
-    let body: unknown
-    try {
-      body = await res.json()
-    } catch {
-      throw new Error('专属模型池接口返回了非 JSON 内容')
-    }
     const decoded = decodeModelPoolsPayload(body, ctx.labelOverrides)
     return {
       pools: decoded.pools,

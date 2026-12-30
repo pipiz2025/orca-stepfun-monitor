@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "stepfun-plan-monitor",
   "name": "StepFun Plan 额度",
-  "version": "0.2.1",
-  "description": "在 Orca 底部状态栏监控 StepFun Plan 套餐额度与 DeepSeek 等专属模型池额度，自动读取 StepCode 登录凭证与会话，右侧面板展示通用模型池卡片与额度桶明细。",
+  "version": "0.2.2",
+  "description": "在 Orca 底部状态栏监控 StepFun Plan 套餐额度与 DeepSeek 等专属模型池额度，自动读取 StepCode 登录凭证与会话，右侧面板展示新年赠送额度、通用模型池卡片与额度桶明细。",
   "license": "MIT",
   "cover": {
     "path": "images/cover.png",
@@ -18,8 +18,8 @@
     },
     {
       "path": "images/pool-card-shot.png",
-      "alt": "右侧面板中的 Token-Pro 主额度卡片、DeepSeek 专属模型池卡片和套餐信息明细",
-      "caption": "主套餐与 DeepSeek 专属模型池独立卡片及明细",
+      "alt": "右侧面板中的 Token-Pro 主额度卡片、DeepSeek 专属模型池卡片和已脱敏的套餐信息",
+      "caption": "主套餐与 DeepSeek 专属模型池独立卡片及已脱敏套餐信息",
       "theme": "dark"
     }
   ],
@@ -148,7 +148,7 @@
       {
         "key": "sessionFilePath",
         "title": "StepCode 控制台会话路径（可选）",
-        "description": "查询 DeepSeek 等模型池额度需要 StepCode 控制台会话，默认自动查找 ~/.stepcode/step-login.json；指定后只读取该文件。会话过期时插件会自动刷新并原子写回。",
+        "description": "查询 DeepSeek 等模型池与新年赠送额度需要 StepCode 控制台会话，默认自动查找 ~/.stepcode/step-login.json；指定后只读取该文件。会话过期时插件会自动刷新并原子写回。",
         "type": "string",
         "default": ""
       }

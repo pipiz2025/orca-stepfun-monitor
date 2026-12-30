@@ -1,4 +1,5 @@
 import type { ExtraPoolQuota } from '../types'
+import { creditGrantsCollector } from './credit-grants'
 import { modelPoolsCollector } from './model-pools'
 import type { ExtraQuotaCollector, ExtraQuotaCollectorContext } from './types'
 
@@ -6,7 +7,7 @@ import type { ExtraQuotaCollector, ExtraQuotaCollectorContext } from './types'
  * Registry of extra quota collectors. Add future quota sources (new pool families,
  * bonus pools, etc.) here — worker, status bar and panel are fully data-driven.
  */
-const collectors: ExtraQuotaCollector[] = [modelPoolsCollector]
+const collectors: ExtraQuotaCollector[] = [modelPoolsCollector, creditGrantsCollector]
 
 export function listExtraQuotaCollectors(): readonly ExtraQuotaCollector[] {
   return collectors

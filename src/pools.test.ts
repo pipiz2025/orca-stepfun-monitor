@@ -1,4 +1,5 @@
 import { test, assert } from 'orca/testing'
+import { decodeCreditGrantsPayload } from './collectors/credit-grants'
 import { decodeModelPoolsPayload } from './collectors/model-pools'
 import { buildStatusBar } from './quota'
 import {
@@ -6,6 +7,7 @@ import {
   crossedPoolsBoundary,
   formatPoolLabel,
   parsePoolLabelOverrides,
+  poolStatusSegments,
   poolWindowLabel,
   summarizePools
 } from './pools'
@@ -19,7 +21,7 @@ function tokenSnapshot(): PlanUsageSnapshot {
     schema_version: 1,
     observed_at_ms: NOW,
     scope: 'personal_account',
-    account: { id: '1366973' },
+    account: { id: '100000000000000001' },
     plan: {
       state: 'known',
       family: 'token',
@@ -144,6 +146,25 @@ test('模型池解析：空数组合法；缺列表/异常字段报错或告警�
   })
   assert.equal(partial.pools.length, 1)
   assert.equal(partial.warnings.length, 2)
+})
+
+test('赠送额度只在面板展示，不进入模型池底栏、tooltip 或数量截断', () => {
+  const { pools: gifts } = decodeCreditGrantsPayload({
+    grants: [{ series_code: 'new-year', name: '元旦惊喜', credit_total: '100', credit_used: '99', credit_residual: '1' }]
+  })
+  const { pools: models } = decodeModelPoolsPayload(poolsPayload())
+  const bar = buildStatusBar(barInput([...gifts, ...models]))
+  assert.equal(bar.text, 'Step 余74.9%·DeepSeek余77.9%')
+  assert.equal(bar.tone, 'neutral', '赠送额度低余量不改变模型池底栏着色')
+  assert.equal(bar.tooltip.includes('元旦惊喜'), false)
+  assert.equal(buildStatusBar(barInput(gifts)).text, 'Step 余74.9%')
+  assert.deepEqual(
+    poolStatusSegments([...gifts, ...models], { ...DEFAULT_SETTINGS, maxPoolsInStatusBar: 1 }),
+    ['DeepSeek余77.9%'],
+    '赠送额度不计入模型池底栏数量截断'
+  )
+  assert.equal(crossedPoolsBoundary([{ ...gifts[0], expires_at_ms: NOW - 1000 }], NOW - 5000, NOW), true)
+  assert.equal(crossedPoolsBoundary(gifts, NOW, NOW), false)
 })
 
 test('底栏文案拼接：Token 与 Coding 套餐、开关、数量截断、阈值变色、256 字 tooltip 约束', () => {

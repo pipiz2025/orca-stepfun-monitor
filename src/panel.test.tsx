@@ -1,5 +1,6 @@
 import { assert, mockHost, mount, test } from 'orca/testing'
 import * as panel from './panel'
+import { decodeCreditGrantsPayload } from './collectors/credit-grants'
 import { DEFAULT_SETTINGS, type PlanUsageSnapshot, type StatusView } from './types'
 
 function tokenView(remaining = '5991000000', total = '8000000000'): StatusView {
@@ -7,7 +8,7 @@ function tokenView(remaining = '5991000000', total = '8000000000'): StatusView {
     schema_version: 1,
     observed_at_ms: Date.now() - 5000,
     scope: 'personal_account',
-    account: { id: '1366973' },
+    account: { id: '100000000000000001' },
     plan: {
       state: 'known',
       family: 'token',
@@ -64,6 +65,34 @@ test('Token Plan 面板展示主额度、加油包明细、来源和底栏预览
     assert.equal(p.errors.length, 0)
     assert.equal(p.warnings.length, 0, `warnings: ${p.warnings.join('; ')}`)
     assert.equal(p.refusals.length, 0, `refusals: ${JSON.stringify(p.refusals)}`)
+  } finally {
+    await p.unmount()
+  }
+})
+
+test('赠送额度面板展示赠额总额、余额、到期时间和可用时间规则', async () => {
+  const view = tokenView()
+  const { pools } = decodeCreditGrantsPayload({
+    grants: [{
+      series_code: 'test-new-year', name: '元旦惊喜', credit_total: '200000000',
+      credit_used: '1234567', credit_residual: '198765433', expire_at: '1893456000',
+      usage_rule_desc: '工作日 00:00-23:59、周末 00:00-23:59 可用'
+    }]
+  })
+  view.extra = { status: 'ready', pools, updatedAt: Date.now(), error: null, sourceLabel: 'web session' }
+  const host = mockHost({ requests: { 'status.get': view } })
+  const p = await mount(panel, { host })
+  try {
+    await p.settled()
+    const dump = textDump(p)
+    assert.ok(dump.includes('赠送与模型池额度'), dump.slice(-1200))
+    assert.ok(dump.includes('元旦惊喜'), dump.slice(-1200))
+    assert.ok(dump.includes('赠送总额') && dump.includes('1亿'), dump.slice(-1200))
+    assert.ok(dump.includes('1.99亿') && dump.includes('198,765,433'), dump.slice(-1200))
+    assert.ok(dump.includes('有效期至'), dump.slice(-1200))
+    assert.ok(dump.includes('工作日 00:00-23:59、周末 00:00-23:59 可用'), dump.slice(-1200))
+    assert.equal(p.errors.length, 0)
+    assert.equal(p.warnings.length, 0, p.warnings.join('; '))
   } finally {
     await p.unmount()
   }

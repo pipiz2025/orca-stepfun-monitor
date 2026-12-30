@@ -77,7 +77,7 @@ export function applyLabelOverrides(
   overrides: Record<string, string>
 ): ExtraPoolQuota[] {
   if (!Object.keys(overrides).length) return pools
-  return pools.map((p) => ({ ...p, label: formatPoolLabel(p.poolKey, overrides) }))
+  return pools.map((p) => p.kind === 'gift' ? p : { ...p, label: formatPoolLabel(p.poolKey, overrides) })
 }
 
 /** Human label for pool reset windows; unknown windows fall back to the raw value. */
@@ -122,7 +122,12 @@ export function poolStatusSegment(
 }
 
 /** Pools shown in the status bar (also drives tone severity so hidden +N items don't color the bar). */
+export function modelPoolsForStatusBar(pools: ExtraPoolQuota[]): ExtraPoolQuota[] {
+  return pools.filter((p) => p.kind !== 'gift')
+}
+
 export function visiblePoolsForStatusBar(pools: ExtraPoolQuota[], settings: PluginSettings): ExtraPoolQuota[] {
+  pools = modelPoolsForStatusBar(pools)
   if (!pools.length || settings.showPoolsInStatusBar === false) return []
   const max = Math.min(6, Math.max(1, Math.round(settings.maxPoolsInStatusBar) || 3))
   return pools.slice(0, max)
@@ -130,10 +135,11 @@ export function visiblePoolsForStatusBar(pools: ExtraPoolQuota[], settings: Plug
 
 /** Ordered pool segments limited by maxPoolsInStatusBar; appends "+N" when truncated. */
 export function poolStatusSegments(pools: ExtraPoolQuota[], settings: PluginSettings): string[] {
-  const shown = visiblePoolsForStatusBar(pools, settings)
+  const modelPools = modelPoolsForStatusBar(pools)
+  const shown = visiblePoolsForStatusBar(modelPools, settings)
   if (!shown.length) return []
   const segments = shown.map((p) => poolStatusSegment(p, settings))
-  if (pools.length > shown.length) segments.push(`+${pools.length - shown.length}`)
+  if (modelPools.length > shown.length) segments.push(`+${modelPools.length - shown.length}`)
   return segments
 }
 
@@ -168,7 +174,10 @@ export function combineTones(a: StatusBarModel['tone'], b: StatusBarModel['tone'
 }
 
 export function crossedPoolsBoundary(pools: ExtraPoolQuota[], updatedAt: number, now = Date.now()): boolean {
-  return pools.some((p) => p.resets_at_ms != null && p.resets_at_ms <= now && updatedAt < p.resets_at_ms)
+  return pools.some((p) => {
+    const boundaries = [p.resets_at_ms, p.kind === 'gift' ? p.expires_at_ms : null]
+    return boundaries.some((at) => at != null && at <= now && updatedAt < at)
+  })
 }
 
 export function summarizePools(pools: ExtraPoolQuota[]): string {

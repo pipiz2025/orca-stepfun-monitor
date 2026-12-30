@@ -1,10 +1,10 @@
 # StepFun Plan 额度监控（Orca 插件）
 
-在 Orca 底部状态栏同时显示 **StepFun Plan 主套餐额度** 和 **DeepSeek 等专属模型池额度**，点击底栏即可在右侧边栏查看完整明细。
+在 Orca 底部状态栏同时显示 **StepFun Plan 主套餐额度** 和 **DeepSeek 等专属模型池额度**，并在侧栏展示**新年赠送额度**，点击底栏即可在右侧边栏查看完整明细。
 
 ## 安装
 
-确保已安装 StepCode 并使用 Plan 套餐登录（本机存在 `~/.stepcode/auth.json`；若需显示 DeepSeek 专属额度还需存在 `~/.stepcode/step-login.json`）。
+确保已安装 StepCode 并使用 Plan 套餐登录（本机存在 `~/.stepcode/auth.json`；若需显示 DeepSeek 模型池与赠送额度还需存在 `~/.stepcode/step-login.json`）。
 
 **方式一：Orca 插件市场（收录后推荐）**
 
@@ -17,7 +17,7 @@
 orca plugin install pipiz2025/orca-stepfun-monitor
 
 # 或固定安装指定版本
-orca plugin install pipiz2025/orca-stepfun-monitor@v0.2.1
+orca plugin install pipiz2025/orca-stepfun-monitor@v0.2.2
 ```
 
 也可以在 **设置 → 插件 → 添加插件 → From a Git URL…** 粘贴 `https://github.com/pipiz2025/orca-stepfun-monitor` 安装。
@@ -45,7 +45,7 @@ orca plugin install pipiz2025/orca-stepfun-monitor@v0.2.1
   - 状态着色：主额度或任一展示的模型池剩余比例低于告警阈值（默认 20%）变黄，低于危险阈值（默认 10%）或接口受限变红；401 凭证失效提示 `Step 凭证失效`，未登录提示 `Step 未登录`
 - **详情面板**（点击底栏自动打开右侧边栏 `StepFun Plan`）
   - 主额度卡片：剩余大字摘要 + 进度条 + 套餐额度 / 加油包额度分桶明细 + 有效期
-  - **「专属模型池额度」通用卡片列表**：每个池独立显示名称、`专属额度` / 窗口标签（月度/每周/5 小时等）、剩余比例徽章、进度条、剩余/上限/已用精确数值、重置倒计时、适用模型列表
+  - **「赠送与模型池额度」卡片列表**：模型池显示窗口标签、剩余/上限/已用、重置倒计时与适用模型；赠送额度（如「元旦惊喜」）显示赠送总额、剩余、已用、有效期与可用时间规则，不进入底栏
   - 设置项：刷新间隔（默认 1 分钟）、底栏显示方式、底栏是否显示模型池、国内/海外站点切换、阈值、低额度桌面通知、手动 Token（加密存于 Orca Secrets）
 
 ## 专属模型池：不写死、可扩展
@@ -60,15 +60,15 @@ orca plugin install pipiz2025/orca-stepfun-monitor@v0.2.1
 
 ### 凭证与自动会话续期
 - 主套餐额度继续走 `~/.stepcode/auth.json` 中的 Step Plan OAuth Token，查询 `GET https://api.stepfun.com/step_plan/v1/usage`。
-- 模型池接口是 StepCode 控制台内部接口，需要网页会话凭证：自动读取 `~/.stepcode/step-login.json`（也可通过 `sessionFilePath` 设置指定其他路径）。
+- 模型池 `QueryStepPlanRateLimit` 与赠送额度 `ListMyCreditGrants` 都是 StepCode 控制台内部接口，共用网页会话凭证：自动读取 `~/.stepcode/step-login.json`（也可通过 `sessionFilePath` 设置指定其他路径）。
   - access token 未过期（提前 300 秒余量）直接复用，不发刷新请求。
   - 过期时通过 StepCode 同款 `RefreshToken` 接口刷新，并带目录锁（`step-login.json.lock`）原子写回文件；如果其他 StepCode 进程已先行刷新（`refreshToken` 已轮换），直接复用新凭证，绝不重复刷新导致互相顶号。
-  - 会话缺失或失效时，主套餐额度照常显示，模型池在面板中以非阻断提示说明，底栏不显示过期池数值。
+  - 会话缺失或失效时，主套餐额度照常显示，模型池或赠送额度在面板中以非阻断提示说明，底栏不显示过期池数值。
 
 ### 失败隔离
-- 主套餐与模型池并发请求、结果独立结算：
-  - 模型池接口失败/超时 → 主套餐照常更新；面板显示缓存池（若有）+ 黄色提示，底栏隐藏旧池数值只保留主额度。
-  - 主套餐接口失败 → 已成功拉取的模型池依然在面板展示。
+- 主套餐、模型池与赠送额度并发请求、各来源独立结算：
+  - 模型池接口失败/超时 → 主套餐照常更新；面板隐藏该来源的过期数值并显示黄色提示；其他成功来源照常展示，底栏只保留主额度和有效模型池。
+  - 主套餐接口失败 → 已成功拉取的模型池与赠送额度依然在面板展示。
 - 新增其他额度来源只需实现 `src/collectors/types.ts` 的 `ExtraQuotaCollector` 接口，并加入 `src/collectors/index.ts` 的 `collectors` 注册表。
 
 ### 相关设置项（`orca-plugin.json`）
@@ -88,7 +88,7 @@ orca plugin install pipiz2025/orca-stepfun-monitor@v0.2.1
 # 1. 校验 manifest
 orca plugin validate .
 
-# 2. 运行测试（35 个测试，覆盖解码、会话刷新与锁、模型池通用性、面板交互、worker 失败隔离）
+# 2. 运行测试（覆盖解码、会话刷新与锁、赠送额度、模型池通用性、面板渲染、worker 失败隔离）
 orca plugin test .
 
 # 3. 面板场景渲染检查（含 deepseekPool、multiPoolsLight 等 7 个场景）

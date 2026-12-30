@@ -89,6 +89,9 @@ export type ExtraPoolQuota = {
   remaining_percent: number | null
   resets_at_ms: number | null
   source: string
+  kind?: 'gift'
+  expires_at_ms?: number | null
+  description?: string | null
 }
 
 export type ExtraPoolsStatus = 'idle' | 'loading' | 'ready' | 'stale' | 'unavailable'

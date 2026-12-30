@@ -13,7 +13,7 @@ function tokenBody(remaining = '7000000000', total = '8000000000'): string {
     schema_version: 1,
     observed_at_ms: Date.now() - 500,
     scope: 'personal_account',
-    account: { id: '1366973' },
+    account: { id: '100000000000000001' },
     plan: {
       state: 'known',
       family: 'token',
@@ -188,6 +188,20 @@ function poolsBody() {
   })
 }
 
+function grantsBody() {
+  return JSON.stringify({
+    status: 1,
+    desc: 'ok',
+    total: { credit_total: '200000000', credit_used: '1234567', credit_residual: '198765433' },
+    grants: [{
+      series_code: 'test-new-year', name: '元旦惊喜', status: 2,
+      credit_total: '200000000', credit_used: '1234567', credit_residual: '198765433',
+      expire_at: '1893456000', usable_now: true, next_usable_at: '0',
+      usage_rule_desc: '工作日 00:00-23:59、周末 00:00-23:59 可用'
+    }]
+  })
+}
+
 async function withTempSessionFile(fn: (filePath: string) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'orca-sf-worker-pool-'))
   const filePath = join(dir, 'step-login.json')
@@ -216,6 +230,7 @@ test('模型池联动：从 step-login.json 自动查询 DeepSeek 池，底栏�
     let poolFails = false
     await withFetch(
       async (input) => {
+        if (input.includes('ListMyCreditGrants')) return new Response(grantsBody(), { status: 200 })
         if (input.includes('QueryStepPlanRateLimit')) {
           if (poolFails) return new Response('boom', { status: 500 })
           return new Response(poolsBody(), { status: 200 })
@@ -232,7 +247,9 @@ test('模型池联动：从 step-login.json 自动查询 DeepSeek 池，底栏�
           const first = await worker.request('quota.refresh', { force: true })
           assert.equal(first.state, 'ready')
           assert.ok(first.extra, 'StatusView 包含 extra 模型池视图')
-          assert.equal(first.extra?.pools.length, 1)
+          assert.equal(first.extra?.pools.length, 2)
+          assert.equal(first.extra?.pools.find((p) => p.kind === 'gift')?.label, '元旦惊喜')
+          assert.equal(first.extra?.pools.find((p) => p.kind === 'gift')?.remaining, '198765433')
           assert.equal(first.extra?.pools[0].poolKey, 'deepseek')
           assert.equal(first.extra?.pools[0].label, 'DeepSeek')
           assert.equal(first.statusBarText, 'Step 余87.5%·DeepSeek余77.9%')
@@ -243,7 +260,9 @@ test('模型池联动：从 step-login.json 自动查询 DeepSeek 池，底栏�
           assert.equal(failedPool.state, 'ready')
           assert.equal(failedPool.snapshot?.quota.state, 'known')
           assert.ok(failedPool.extra?.error, '模型池错误以非阻断方式暴露给面板')
-          assert.equal(failedPool.extra?.status, 'stale')
+          assert.equal(failedPool.extra?.status, 'ready', '赠送额度仍成功时整体视图保持 ready')
+          assert.equal(failedPool.extra?.pools.length, 1, '失败的模型池不显示过期数据')
+          assert.equal(failedPool.extra?.pools[0].kind, 'gift')
           assert.equal(failedPool.statusBarText, 'Step 余87.5%', '底栏不展示已过期的池数据')
           poolFails = false
           await worker.request('quota.refresh', { force: true })
@@ -274,6 +293,7 @@ test('模型池联动：主套餐接口失败不影响已成功拉取的模型�
   await withTempSessionFile(async (sessionFilePath) => {
     await withFetch(
       async (input) => {
+        if (input.includes('ListMyCreditGrants')) return new Response(grantsBody(), { status: 200 })
         if (input.includes('QueryStepPlanRateLimit')) {
           return new Response(poolsBody(), { status: 200 })
         }
@@ -289,7 +309,8 @@ test('模型池联动：主套餐接口失败不影响已成功拉取的模型�
           const view = await worker.request('quota.refresh', { force: true })
           assert.equal(view.snapshot, null, '主额度失败不伪造主额度快照')
           assert.ok(view.error, '主额度错误正常暴露')
-          assert.equal(view.extra?.pools.length, 1, '模型池数据仍然拉取成功并展示')
+          assert.equal(view.extra?.pools.length, 2, '模型池和赠送额度数据仍然拉取成功并展示')
+          assert.ok(view.extra?.pools.some((p) => p.kind === 'gift'))
           assert.equal(view.extra?.status, 'ready')
         } finally {
           await worker.deactivate()

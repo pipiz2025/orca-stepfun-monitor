@@ -8,7 +8,7 @@ export const TOKEN_SNAPSHOT: PlanUsageSnapshot = {
   schema_version: 1,
   observed_at_ms: now - 30_000,
   scope: 'personal_account',
-  account: { id: '1366973' },
+  account: { id: '100000000000000001' },
   plan: {
     state: 'known',
     family: 'token',
@@ -45,7 +45,7 @@ export const CODING_SNAPSHOT: PlanUsageSnapshot = {
   schema_version: 1,
   observed_at_ms: now - 12_000,
   scope: 'personal_account',
-  account: { id: '1366973' },
+  account: { id: '100000000000000001' },
   plan: {
     state: 'known',
     family: 'coding',

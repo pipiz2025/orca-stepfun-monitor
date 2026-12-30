@@ -1,5 +1,5 @@
 import { formatClock, formatCompactBigInt, formatCountdown, formatPercent } from './format'
-import { combineTones, poolRiskTone, poolStatusSegments, poolTooltipLine, visiblePoolsForStatusBar } from './pools'
+import { combineTones, modelPoolsForStatusBar, poolRiskTone, poolStatusSegments, poolTooltipLine, visiblePoolsForStatusBar } from './pools'
 import type {
   CreditBucket,
   ExtraPoolQuota,
@@ -251,7 +251,7 @@ export function buildStatusBar(input: {
 }): StatusBarModel {
   const { snapshot, loading, error, needsLogin, authAvailable, settings } = input
   const now = input.now ?? Date.now()
-  const extraPools = input.extraPools ?? []
+  const extraPools = modelPoolsForStatusBar(input.extraPools ?? [])
   const poolToneOf = (): StatusBarModel['tone'] =>
     visiblePoolsForStatusBar(extraPools, settings).reduce<StatusBarModel['tone']>(
       (acc, p) => combineTones(acc, poolRiskTone(p, settings)),

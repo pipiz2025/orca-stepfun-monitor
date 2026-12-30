@@ -16,7 +16,7 @@ test('默认读取 ~/.stepcode/auth.json 中的 step_plan OAuth 凭证', () => {
     const token = 'step-secret-oauth-token-123456'
     writeFileSync(
       join(home, '.stepcode', 'auth.json'),
-      JSON.stringify({ step: { type: 'oauth', access: token, profile: 'step_plan', uid: '1366973' } })
+      JSON.stringify({ step: { type: 'oauth', access: token, profile: 'step_plan', uid: '100000000000000001' } })
     )
     const cred = resolveCredential({ homeDir: home, env: {} })
     assert.equal(cred.ok, true)
@@ -25,7 +25,7 @@ test('默认读取 ~/.stepcode/auth.json 中的 step_plan OAuth 凭证', () => {
     assert.equal(cred.endpoint, 'https://api.stepfun.com/step_plan/v1/usage')
     assert.equal(cred.region, 'CN')
     assert.equal(cred.profile, 'step_plan')
-    assert.equal(cred.uid, '1366973')
+    assert.equal(cred.uid, '100000000000000001')
     assert.equal(cred.source, 'stepcode')
   } finally {
     rmSync(home, { recursive: true, force: true })

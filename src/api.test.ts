@@ -9,7 +9,7 @@ function validBody(): string {
     schema_version: 1,
     observed_at_ms: 1_800_000_000_000,
     scope: 'personal_account',
-    account: { id: '1366973' },
+    account: { id: '100000000000000001' },
     plan: { state: 'known', family: 'token', name: 'Plus', subscription: null },
     quota: {
       state: 'known',
@@ -31,7 +31,7 @@ test('成功响应携带 Bearer 头请求并严格解码，同时校验账号 ui
     seenAuth = String((init?.headers as Record<string, string>).authorization)
     return jsonResponse(validBody())
   }
-  const res = await fetchPlanUsage({ endpoint: ENDPOINT, token: TOKEN, uid: '1366973', fetchImpl, now: () => 1_800_000_000_100 })
+  const res = await fetchPlanUsage({ endpoint: ENDPOINT, token: TOKEN, uid: '100000000000000001', fetchImpl, now: () => 1_800_000_000_100 })
   assert.equal(res.ok, true)
   assert.equal(seenAuth, `Bearer ${TOKEN}`)
 

@@ -17,7 +17,7 @@ function tokenPayload(overrides: Record<string, unknown> = {}): Record<string, u
     schema_version: 1,
     observed_at_ms: NOW - 1000,
     scope: 'personal_account',
-    account: { id: '1366973' },
+    account: { id: '100000000000000001' },
     plan: {
       state: 'known',
       family: 'token',
@@ -57,7 +57,7 @@ function codingPayload(): Record<string, unknown> {
     schema_version: 1,
     observed_at_ms: NOW,
     scope: 'personal_account',
-    account: { id: '1366973' },
+    account: { id: '100000000000000001' },
     plan: {
       state: 'known',
       family: 'coding',
@@ -223,7 +223,7 @@ test('unavailable 套餐或 family=none 展示无套餐提示', () => {
     schema_version: 1,
     observed_at_ms: NOW,
     scope: 'personal_account',
-    account: { id: '1366973' },
+    account: { id: '100000000000000001' },
     plan: { state: 'unavailable', family: 'none', name: null, subscription: null },
     quota: { state: 'known', allowed: false, reason: 'no_plan', windows: [], credit_buckets: [] }
   }, NOW)
